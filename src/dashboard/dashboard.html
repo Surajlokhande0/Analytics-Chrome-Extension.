@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WinGo Analytics — Historical Analytics &amp; Backtesting</title>
+    <link rel="stylesheet" href="dashboard.css" />
+  </head>
+  <body>
+    <div class="dashboard-shell">
+      <header class="dashboard-header">
+        <div class="brand">
+          <img
+            src="../../assets/icons/icon48.png"
+            alt="WinGo Analytics icon"
+            class="brand-icon"
+            width="36"
+            height="36"
+          />
+          <div>
+            <h1 class="brand-title">WinGo Analytics — Historical Analytics &amp; Backtesting</h1>
+            <p class="brand-subtitle">
+              Read-only WinGo 30S telemetry &bull; Descriptive statistics &amp; zero look-ahead backtesting
+            </p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span id="generated-at-label" class="meta-timestamp">Loading...</span>
+          <button id="recalculate-btn" class="primary-btn" type="button">
+            Refresh &amp; Recalculate
+          </button>
+        </div>
+      </header>
+
+      <section class="integrity-banner" role="note" aria-label="Statistical integrity notice">
+        <div class="integrity-main">
+          <strong>Statistical Integrity Notice:</strong>
+          Historical analytics and backtesting describe past captured WinGo 30S rounds only and
+          do not guarantee future outcomes. Percentages displayed by the site feed are raw game telemetry,
+          not calibrated winning probabilities.
+        </div>
+        <div id="sample-warning-pill" class="warning-pill hidden"></div>
+      </section>
+
+      <!-- Section A: Overview -->
+      <section class="panel" aria-labelledby="section-overview-title">
+        <div class="panel-header">
+          <h2 id="section-overview-title" class="panel-title">A. Overview</h2>
+          <span id="overview-status-pill" class="chip">Reading Chrome storage...</span>
+        </div>
+        <div class="overview-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">Total Matched Issues</span>
+            <strong id="kpi-matched-issues" class="kpi-value">0</strong>
+            <span class="kpi-sub">Exact issueNumber pairs</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Total Historical Results</span>
+            <strong id="kpi-total-results" class="kpi-value">0</strong>
+            <span class="kpi-sub">Stored WinGo 30S draws</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Total Snapshots</span>
+            <strong id="kpi-total-snapshots" class="kpi-value">0</strong>
+            <span class="kpi-sub">Captured GetPanel ticks</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Evaluated Rounds (Backtest)</span>
+            <strong id="kpi-evaluated-rounds" class="kpi-value">0</strong>
+            <span id="kpi-evaluated-sub" class="kpi-sub">Pre-result snapshots verified</span>
+          </article>
+        </div>
+      </section>
+
+      <!-- Window & Dataset Controls for B, C, D -->
+      <section class="controls-bar" aria-label="Descriptive window filters">
+        <div class="control-group">
+          <span class="control-label">Dataset Source:</span>
+          <div id="dataset-toggle" class="segmented-group" role="group" aria-label="Dataset source">
+            <button type="button" class="seg-btn active" data-dataset="historical">
+              All Stored Results
+            </button>
+            <button type="button" class="seg-btn" data-dataset="matched">
+              Matched Issues Only
+            </button>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="control-label">Window:</span>
+          <div id="window-toggle" class="segmented-group" role="group" aria-label="Round window">
+            <button type="button" class="seg-btn active" data-window="all">All</button>
+            <button type="button" class="seg-btn" data-window="100">Last 100</button>
+            <button type="button" class="seg-btn" data-window="50">Last 50</button>
+            <button type="button" class="seg-btn" data-window="25">Last 25</button>
+            <button type="button" class="seg-btn" data-window="10">Last 10</button>
+          </div>
+        </div>
+        <span id="window-sample-summary" class="control-meta">Sample: 0 rounds</span>
+      </section>
+
+      <!-- Section B: Number Statistics -->
+      <section class="panel" aria-labelledby="section-numbers-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="section-numbers-title" class="panel-title">B. Number Statistics (0–9)</h2>
+            <p class="panel-subtitle">Observed occurrence count &amp; percentage vs. 10.0% uniform baseline</p>
+          </div>
+          <div id="number-extremes-badges" class="badges-row"></div>
+        </div>
+        <div id="number-frequency-chart" class="bar-chart"></div>
+      </section>
+
+      <!-- Sections C & D: Color + Big/Small Statistics -->
+      <div class="two-col-grid">
+        <section class="panel" aria-labelledby="section-color-title">
+          <div class="panel-header">
+            <div>
+              <h2 id="section-color-title" class="panel-title">C. Color Statistics</h2>
+              <p class="panel-subtitle">
+                Green (1,3,5,7,9) &bull; Red (0,2,4,6,8) &bull; Violet overlay (0,5)
+              </p>
+            </div>
+            <span id="color-rule-badge" class="chip">Rule verified</span>
+          </div>
+          <div id="color-distribution-chart" class="h-bars"></div>
+          <div id="color-streaks-grid" class="mini-stats-grid"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="section-size-title">
+          <div class="panel-header">
+            <div>
+              <h2 id="section-size-title" class="panel-title">D. Big / Small Statistics</h2>
+              <p class="panel-subtitle">Verified mapping: Small (0–4) &bull; Big (5–9)</p>
+            </div>
+            <span class="chip">50% baseline</span>
+          </div>
+          <div id="big-small-chart" class="h-bars"></div>
+          <div id="big-small-streaks-grid" class="mini-stats-grid"></div>
+        </section>
+      </div>
+
+      <!-- Section E: Ranking Performance -->
+      <section class="panel" aria-labelledby="section-ranking-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="section-ranking-title" class="panel-title">E. Snapshot Ranking Performance &amp; Timing Comparison</h2>
+            <p class="panel-subtitle">
+              Top 1 exact hit (10% random baseline), cumulative Top 2 (20%) &amp; Top 3 (30%), and Rank 1 color / Big-Small classification
+            </p>
+          </div>
+          <div id="timing-toggle" class="segmented-group" role="group" aria-label="Snapshot timing selector">
+            <button type="button" class="seg-btn active" data-timing="latest">Latest Pre-Result</button>
+            <button type="button" class="seg-btn" data-timing="intermediate">Intermediate (&ge;3)</button>
+            <button type="button" class="seg-btn" data-timing="earliest">Earliest Pre-Result</button>
+          </div>
+        </div>
+
+        <div id="ranking-kpi-grid" class="ranking-kpi-grid"></div>
+
+        <div class="subgrid-two">
+          <div>
+            <h3 class="subsection-title">Timing Comparison &amp; Baselines</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Snapshot Timing</th>
+                    <th>Rounds</th>
+                    <th>Top 1 Exact (10%)</th>
+                    <th>Rank 2 Only</th>
+                    <th>Rank 3 Only</th>
+                    <th>Top 2 Cumul. (20%)</th>
+                    <th>Top 3 Cumul. (30%)</th>
+                    <th>Color Primary (50%)</th>
+                    <th>Big/Small (50%)</th>
+                  </tr>
+                </thead>
+                <tbody id="timing-comparison-tbody"></tbody>
+              </table>
+            </div>
+            <div id="rank-movement-summary" class="mini-stats-grid"></div>
+          </div>
+
+          <div>
+            <h3 class="subsection-title">Number Ranking Distribution (<span id="selected-timing-label">Latest</span>)</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Digit</th>
+                    <th>Rank 1</th>
+                    <th>Rank 2</th>
+                    <th>Rank 3</th>
+                    <th>Rank 1 Exact Hit %</th>
+                    <th>Avg Rank</th>
+                    <th>Avg Feed %*</th>
+                  </tr>
+                </thead>
+                <tbody id="number-rank-dist-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section F: Historical Backtesting -->
+      <section class="panel" aria-labelledby="section-backtest-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="section-backtest-title" class="panel-title">F. Historical Backtesting Log</h2>
+            <p class="panel-subtitle">
+              Chronological latest-first evaluation using verified pre-result snapshots only (never post-result telemetry)
+            </p>
+          </div>
+          <div id="backtest-filter-toggle" class="segmented-group" role="group" aria-label="Backtest row filter">
+            <button type="button" class="seg-btn active" data-filter="all">All Rounds</button>
+            <button type="button" class="seg-btn" data-filter="top1">Top 1 Exact</button>
+            <button type="button" class="seg-btn" data-filter="top3">Top 3 Hits</button>
+            <button type="button" class="seg-btn" data-filter="miss">Misses</button>
+          </div>
+        </div>
+        <div class="table-wrap scroll-table">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Issue Number</th>
+                <th>Snap # (Phase)</th>
+                <th>Rank 1 / 2 / 3 Picks (Prev &rarr; Rank)</th>
+                <th>Actual Result</th>
+                <th>Winner Rank</th>
+                <th>Match Status</th>
+                <th>Color / Size</th>
+              </tr>
+            </thead>
+            <tbody id="backtest-rows-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section G: Recent History -->
+      <section class="panel" aria-labelledby="section-recent-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="section-recent-title" class="panel-title">G. Recent Matched History</h2>
+            <p class="panel-subtitle">Latest matched WinGo 30S draws &amp; captured snapshot counts per issue</p>
+          </div>
+          <span id="recent-history-count" class="chip">0 records</span>
+        </div>
+        <div class="table-wrap scroll-table">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Issue Number</th>
+                <th>Result Number</th>
+                <th>Stored Color</th>
+                <th>Big / Small</th>
+                <th>Snapshots Captured</th>
+                <th>Pre-Result Eligible</th>
+                <th>Result Captured At</th>
+              </tr>
+            </thead>
+            <tbody id="recent-history-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section H: Next Round Multi-Category Pattern Analysis -->
+      <section class="panel" aria-labelledby="section-next-round-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="section-next-round-title" class="panel-title">
+              H. Next Round Multi-Category Analysis (Experimental Research)
+            </h2>
+            <p class="panel-subtitle">
+              10&times;10 number transitions, 3&times;3 color transitions (with Violet overlay), 2&times;2 Big/Small transitions &amp; walk-forward out-of-sample model comparison
+            </p>
+          </div>
+          <div class="badges-row">
+            <span id="next-round-sample-warning" class="chip chip-warn hidden"></span>
+            <span id="next-round-live-badge" class="chip chip-blue">Live updates active</span>
+          </div>
+        </div>
+
+        <div class="integrity-banner" role="note">
+          <div>
+            <strong>Experimental Statistical Research Only:</strong>
+            Estimated next-round distributions summarize historical frequency and transition rates plus optional live snapshot telemetry. They do not guarantee future outcomes or automate betting.
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group">
+            <span class="control-label">Valid Consecutive Transition Window:</span>
+            <div id="next-round-window-toggle" class="segmented-group" role="group" aria-label="Transition window">
+              <button type="button" class="seg-btn active" data-nrwindow="25">Last 25 Valid</button>
+              <button type="button" class="seg-btn" data-nrwindow="50">Last 50 Valid</button>
+              <button type="button" class="seg-btn" data-nrwindow="100">Last 100 Valid</button>
+              <button type="button" class="seg-btn" data-nrwindow="all">All Valid</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <span class="control-label">Estimator Model:</span>
+            <div id="next-round-model-toggle" class="segmented-group" role="group" aria-label="Next round estimator model">
+              <button type="button" class="seg-btn active" data-nrmodel="combined_model">Combined</button>
+              <button type="button" class="seg-btn" data-nrmodel="historical_frequency">Historical Freq</button>
+              <button type="button" class="seg-btn" data-nrmodel="transition_frequency">Transitions</button>
+              <button type="button" class="seg-btn" data-nrmodel="recent_window_frequency">Recent Window</button>
+              <button type="button" class="seg-btn" data-nrmodel="snapshot_ranking">Snapshot Ranks</button>
+            </div>
+          </div>
+        </div>
+        <p class="panel-subtitle">
+          Note: Transition windows (Last 25 / Last 50 / Last 100 / All) slice strictly <strong>valid consecutive issue pairs</strong>; transitions crossing missing issue gaps are excluded across all matrices.
+        </p>
+
+        <div id="next-round-context-grid" class="overview-grid"></div>
+        <div id="next-round-continuity-grid" class="overview-grid"></div>
+
+        <div>
+          <h3 class="subsection-title">
+            Estimated Next Round Number Distribution (0&ndash;9) &bull; <span id="next-round-model-label">Combined</span>
+          </h3>
+          <div id="next-round-number-chart" class="bar-chart"></div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="subcard">
+            <h3 class="subsection-title">Estimated Next Color Distribution (Green/Red/Violet)</h3>
+            <p class="panel-subtitle">
+              Primary Green + Red sum to 100%; Violet (0 &amp; 5) is shown separately as a non-exclusive ~20% overlay.
+            </p>
+            <div id="next-round-color-bars" class="h-bars"></div>
+          </div>
+          <div class="subcard">
+            <h3 class="subsection-title">Estimated Next Big / Small Distribution (0&ndash;4 vs 5&ndash;9)</h3>
+            <div id="next-round-size-bars" class="h-bars"></div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="subsection-title">Out-of-Sample Walk-Forward Model Validation (vs. Uniform Random Baselines)</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Model &amp; Eligibility Rule</th>
+                  <th>Eligible</th>
+                  <th>Evaluated</th>
+                  <th>Skipped</th>
+                  <th>Number Top 1 (vs 10%)</th>
+                  <th>Number Top 3 (vs 30%)</th>
+                  <th>Color Primary (vs 50%)</th>
+                  <th>Big / Small (vs 50%)</th>
+                  <th>Violet Brier (vs 0.16)</th>
+                </tr>
+              </thead>
+              <tbody id="next-round-oos-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="subcard">
+            <h3 class="subsection-title">
+              Color Transitions &amp; Violet Overlay Statistics (<span id="color-matrix-window-label">Last 25 Valid Transitions</span>)
+            </h3>
+            <p class="panel-subtitle">
+              Primary transitions (&rarr; Green + &rarr; Red) exclusively partition 100% of draws. Violet overlay (0 &amp; 5) is tracked non-exclusively across source &amp; target draws.
+            </p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Source Category</th>
+                    <th>Valid n</th>
+                    <th>&rarr; Green (Primary)</th>
+                    <th>&rarr; Red (Primary)</th>
+                    <th>&rarr; Violet Overlay (0/5)</th>
+                  </tr>
+                </thead>
+                <tbody id="color-transition-tbody"></tbody>
+              </table>
+            </div>
+            <p id="color-matrix-summary" class="panel-subtitle"></p>
+          </div>
+
+          <div class="subcard">
+            <h3 class="subsection-title">
+              2&times;2 Big / Small Transition Matrix (<span id="size-matrix-window-label">Last 25 Valid Transitions</span>)
+            </h3>
+            <p class="panel-subtitle">Small = 0&ndash;4 &bull; Big = 5&ndash;9 (valid consecutive pairs only; gap-crossing pairs excluded)</p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Prev Size</th>
+                    <th>Valid n</th>
+                    <th>&rarr; Big (5&ndash;9)</th>
+                    <th>&rarr; Small (0&ndash;4)</th>
+                  </tr>
+                </thead>
+                <tbody id="size-transition-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="subsection-title">
+            10&times;10 Number Transition Matrix (<span id="number-matrix-window-label">Last 25 Valid Transitions</span>)
+          </h3>
+          <p class="panel-subtitle">Counts &amp; row percentages across valid consecutive issue pairs only (missing-issue jumps excluded).</p>
+          <div class="table-wrap">
+            <table class="data-table matrix-table">
+              <thead>
+                <tr>
+                  <th>Prev</th>
+                  <th>n</th>
+                  <th>&rarr;0</th>
+                  <th>&rarr;1</th>
+                  <th>&rarr;2</th>
+                  <th>&rarr;3</th>
+                  <th>&rarr;4</th>
+                  <th>&rarr;5</th>
+                  <th>&rarr;6</th>
+                  <th>&rarr;7</th>
+                  <th>&rarr;8</th>
+                  <th>&rarr;9</th>
+                </tr>
+              </thead>
+              <tbody id="number-transition-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section I: Historical Archive & Storage Health -->
+      <section class="panel" aria-labelledby="section-archive-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="section-archive-title" class="panel-title">
+              I. Historical Archive &amp; Storage Health
+            </h2>
+            <p class="panel-subtitle">
+              Dedicated IndexedDB archive (<code>wingo_analytics_archive</code>) preserving complete round history beyond the 500-snapshot raw cap
+            </p>
+          </div>
+          <div class="badges-row">
+            <span id="archive-db-version-badge" class="chip">DB v2</span>
+            <span id="archive-status-badge" class="chip chip-blue">Archive Initializing</span>
+            <button id="archive-backfill-btn" class="primary-btn" type="button">
+              Sync &amp; Backfill Archive
+            </button>
+          </div>
+        </div>
+
+        <div id="archive-warning-banner" class="integrity-banner hidden" role="note"></div>
+        <div id="archive-health-primary-grid" class="overview-grid"></div>
+        <div id="archive-health-secondary-grid" class="overview-grid"></div>
+      </section>
+
+      <!-- Section J: Live Paper Prediction Testing -->
+      <section class="panel" aria-labelledby="section-paper-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="section-paper-title" class="panel-title">
+              J. Live Paper Prediction Testing
+            </h2>
+            <p class="panel-subtitle">
+              Experimental research engine: locks one immutable pre-result official prediction on the first eligible snapshot per upcoming WinGo 30S issue and scores automatically after settlement. Never places bets.
+            </p>
+          </div>
+          <div class="badges-row">
+            <span id="paper-model-version-badge" class="chip chip-blue">wingo-paper-v1</span>
+            <span id="paper-policy-version-badge" class="chip">first-eligible-snapshot-v1</span>
+            <span id="paper-live-status-badge" class="chip">Awaiting Data</span>
+          </div>
+        </div>
+
+        <div id="paper-reliability-banner" class="integrity-banner hidden" role="note"></div>
+
+        <div>
+          <h3 class="subsection-title">Overview &amp; Settlement Coverage</h3>
+          <div id="paper-overview-grid" class="overview-grid"></div>
+        </div>
+
+        <div>
+          <h3 class="subsection-title">Current Pending Official Prediction</h3>
+          <div id="paper-pending-empty" class="empty-cell">
+            No active pending official prediction awaiting draw settlement.
+          </div>
+          <div id="paper-pending-body" class="hidden paper-stack">
+            <div id="paper-pending-meta-grid" class="overview-grid"></div>
+            <div id="paper-pending-number-chart" class="bar-chart" aria-label="Pending official number distribution"></div>
+            <div class="two-col-grid">
+              <div class="subcard">
+                <h4 class="subsection-title">Pending Color Estimate (Combined)</h4>
+                <div id="paper-pending-color-bars" class="h-bars"></div>
+              </div>
+              <div class="subcard">
+                <h4 class="subsection-title">Pending Big / Small Estimate (Combined)</h4>
+                <div id="paper-pending-size-bars" class="h-bars"></div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Estimator</th>
+                    <th>Status</th>
+                    <th>Top-1</th>
+                    <th>Top-3</th>
+                    <th>Color</th>
+                    <th>Violet %</th>
+                    <th>Big/Small</th>
+                  </tr>
+                </thead>
+                <tbody id="paper-pending-estimators-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="subsection-title">Model Performance Comparison vs Baselines</h3>
+          <p class="panel-subtitle">
+            Strict pre-result live predictions only. Baselines: Top-1 = 10%, Top-3 = 30%, Color = 50%, Big/Small = 50%, Num Brier = 0.900, Violet Brier = 0.160.
+          </p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Pred</th>
+                  <th>Eval</th>
+                  <th>Skip</th>
+                  <th>Top-1 (vs 10%)</th>
+                  <th>Top-3 (vs 30%)</th>
+                  <th>Color (vs 50%)</th>
+                  <th>B/S (vs 50%)</th>
+                  <th>Num Brier</th>
+                  <th>Log Loss</th>
+                  <th>Violet Brier</th>
+                </tr>
+              </thead>
+              <tbody id="paper-model-comparison-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel-header">
+            <h3 class="subsection-title">Chronological Paper Prediction History</h3>
+            <div class="badges-row">
+              <div id="paper-history-status-filter" class="segmented-group" role="group" aria-label="Filter prediction history by status">
+                <button type="button" class="seg-btn active" data-paperfilter="all">All</button>
+                <button type="button" class="seg-btn" data-paperfilter="Pending">Pending</button>
+                <button type="button" class="seg-btn" data-paperfilter="Evaluated">Evaluated</button>
+                <button type="button" class="seg-btn" data-paperfilter="Missed">Missed</button>
+              </div>
+              <select id="paper-model-version-select" class="paper-select" aria-label="Filter by model version">
+                <option value="all">All Versions</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap scroll-table">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Issue #</th>
+                  <th>Status</th>
+                  <th>Predicted (Top-1 / Top-3)</th>
+                  <th>Pred Color &amp; Size</th>
+                  <th>Actual Draw</th>
+                  <th>Outcomes (T1/T3/C/BS)</th>
+                  <th>Model &amp; Captured</th>
+                </tr>
+              </thead>
+              <tbody id="paper-history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="subsection-title">Performance Reliability &amp; Chronological Stability</h3>
+          <div id="paper-reliability-grid" class="overview-grid"></div>
+          <div class="table-wrap" style="margin-top: 10px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Issue Range</th>
+                  <th>Eval n</th>
+                  <th>Combined Top-1</th>
+                  <th>Combined Top-3</th>
+                  <th>Combined Color</th>
+                  <th>Combined B/S</th>
+                  <th>Num Brier</th>
+                  <th>Log Loss</th>
+                </tr>
+              </thead>
+              <tbody id="paper-period-splits-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+  </body>
+</html>

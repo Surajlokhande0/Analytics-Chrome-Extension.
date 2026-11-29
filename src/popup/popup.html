@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WinGo Analytics</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup-container">
+      <header class="popup-header">
+        <div class="brand">
+          <img
+            src="../../assets/icons/icon48.png"
+            alt="WinGo Analytics icon"
+            class="brand-icon"
+            width="28"
+            height="28"
+          />
+          <div>
+            <h1 class="brand-title">WinGo Analytics</h1>
+            <p class="brand-subtitle">Read-only local telemetry</p>
+          </div>
+        </div>
+        <button
+          id="refresh-btn"
+          class="refresh-btn"
+          type="button"
+          title="Refresh status"
+          aria-label="Refresh extension status"
+        >
+          Refresh
+        </button>
+      </header>
+
+      <section class="status-card" aria-labelledby="connection-label">
+        <div class="status-row">
+          <span id="connection-label" class="label">Extension Connection Status</span>
+          <span id="status-badge" class="status-badge status-loading">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connection-status-text">Checking...</span>
+          </span>
+        </div>
+        <p id="connection-detail" class="status-detail">
+          Checking service worker and target tab status...
+        </p>
+      </section>
+
+      <section class="metrics-grid" aria-label="Capture statistics">
+        <article class="metric-card">
+          <span class="metric-label">Captured Snapshots</span>
+          <strong id="snapshot-count" class="metric-value">0</strong>
+        </article>
+
+        <article class="metric-card">
+          <span class="metric-label">Captured Results</span>
+          <strong id="result-count" class="metric-value">0</strong>
+        </article>
+      </section>
+
+      <section class="capture-time-card" aria-labelledby="matched-issues-label">
+        <span id="matched-issues-label" class="label">Matched Issues</span>
+        <strong id="matched-count" class="metric-value">0</strong>
+      </section>
+
+      <section class="capture-time-card" aria-labelledby="monitoring-status-label">
+        <span id="monitoring-status-label" class="label">Monitoring Status</span>
+        <strong id="monitoring-status" class="capture-time-value">Checking...</strong>
+      </section>
+
+      <section class="capture-time-card" aria-labelledby="last-capture-label">
+        <span id="last-capture-label" class="label">Last Successful Capture</span>
+        <strong id="last-capture-time" class="capture-time-value">No captures yet</strong>
+      </section>
+
+      <button
+        id="open-dashboard-btn"
+        class="dashboard-btn"
+        type="button"
+        title="Open full historical analytics and backtesting dashboard"
+      >
+        Open Analytics Dashboard
+      </button>
+
+      <footer class="popup-footer">
+        <span>Local storage only</span>
+        <span aria-hidden="true">&bull;</span>
+        <span>Read-only WinGo 30S monitor</span>
+      </footer>
+    </main>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
